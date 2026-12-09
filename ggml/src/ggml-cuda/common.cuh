@@ -7,6 +7,7 @@
 
 #include <cstdint>
 #include <cstdlib>
+#include <cstring>
 #include <memory>
 #include <mutex>
 
@@ -1318,6 +1319,12 @@ struct ggml_tensor_extra_gpu {
 #define USE_CUDA_GRAPH
 #endif
 
+// Keep the upstream value semantics: =0 explicitly leaves graph capture on.
+static inline bool ggml_cuda_graphs_disabled_by_env() {
+    const char * e = std::getenv("GGML_CUDA_DISABLE_GRAPHS");
+    return e != nullptr && e[0] != '\0' && std::strcmp(e, "0") != 0;
+}
+
 struct ggml_cuda_graph {
 #ifdef USE_CUDA_GRAPH
     ~ggml_cuda_graph() {
@@ -1346,7 +1353,7 @@ struct ggml_cuda_graph {
     std::vector<node_properties> node_props;
 
     bool is_enabled() const {
-        static const bool disable_cuda_graphs_due_to_env = (getenv("GGML_CUDA_DISABLE_GRAPHS") != nullptr);
+        static const bool disable_cuda_graphs_due_to_env = ggml_cuda_graphs_disabled_by_env();
         return !(disable_due_to_gpu_arch || disable_cuda_graphs_due_to_env);
     }
 #endif
